@@ -10,6 +10,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Supabase](https://img.shields.io/badge/Supabase-Backend-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Python](https://img.shields.io/badge/Python-ML_Models-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org/)
+[![Featherless AI](https://img.shields.io/badge/Featherless_AI-LLM-FF6B35?style=for-the-badge&logo=openai&logoColor=white)](https://featherless.ai/)
 
 </div>
 
@@ -66,8 +67,8 @@ In today's competitive film industry, success isn't just about making great cont
 - AI-generated campaign suggestions
 
 ### 💭 **Sentiment Analysis**
-- **AI-powered comment sentiment analysis** using Gemini 1.5
-- YouTube, Instagram, and Twitter comment aggregation
+- **AI-powered comment sentiment analysis** using Featherless AI (Qwen/Qwen3-8B)
+- YouTube comment aggregation and analysis
 - Real-time sentiment scoring and categorization
 - Topic clustering and keyword extraction
 - Visual sentiment breakdown with emotional insights
@@ -123,14 +124,16 @@ In today's competitive film industry, success isn't just about making great cont
 - **Python 3.x** - ML model serving
 - **PyTorch** - Deep learning framework
 - **ResNet18** - Pre-trained CNN for poster analysis
-- **Google Gemini 1.5 Flash** - LLM for sentiment analysis and recommendations
+- **Featherless AI** - OpenAI-compatible LLM endpoint (`api.featherless.ai/v1`)
+  - **Qwen/Qwen3-8B** — fast model for sentiment analysis, form questions, release date ranking
+  - **Qwen/Qwen2.5-72B-Instruct** — strong model for campaign blueprints, distributor matching, OTT deal valuation
 - **YouTube Data API v3** - Video metrics and comments
 - **Google Trends API** - Search interest tracking
 
 ### **Integration & APIs**
 - **YouTube Data API** - Video analytics and engagement
 - **Instagram Graph API** - Social media metrics
-- **Multiple Gemini API Keys** - Load balancing with automatic rotation
+- **Featherless AI API** - Single key, OpenAI-compatible, no rotation needed
 - **Custom ML Endpoints** - Poster scoring and analysis
 
 ---
@@ -186,30 +189,34 @@ cd ..
 
 ### **Step 3: Environment Variables**
 
-Create a `.env` file in the root directory with the following configuration:
+Create a `.env` file in the root directory (copy from `.env.example`):
 
 ```env
 # ============================================
 # SUPABASE CONFIGURATION (Required)
 # ============================================
-# Get these from: https://app.supabase.com/project/YOUR_PROJECT/settings/api
 REACT_APP_SUPABASE_URL=https://your-project-id.supabase.co
 REACT_APP_SUPABASE_ANON_KEY=your_supabase_anon_key_here
 
 # ============================================
 # YOUTUBE DATA API v3 (Required for Buzz & Sentiment)
 # ============================================
-# Get from: https://console.cloud.google.com/apis/credentials
-# Enable YouTube Data API v3 in Google Cloud Console
 REACT_APP_YOUTUBE_API_KEY=AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
 # ============================================
-# GOOGLE GEMINI AI (Required for Sentiment Analysis & Recommendations)
+# FEATHERLESS AI (Required for all AI features)
 # ============================================
-# Get from: https://makersuite.google.com/app/apikey
-# Use multiple keys (comma-separated) for automatic load balancing and rate limit handling
-# Minimum 1 key, recommended 4 keys for best performance
-GOOGLE_API_KEYS=AIzaSyXXX_key1,AIzaSyXXX_key2,AIzaSyXXX_key3,AIzaSyXXX_key4
+# Get your key from: https://featherless.ai → API Keys
+# REACT_APP_ prefix = used by React (client-side)
+# Plain prefix      = used by Node/Express (server-side)
+REACT_APP_FEATHERLESS_API_KEY=rc_your_key_here
+FEATHERLESS_API_KEY=rc_your_key_here
+
+# Fast model — sentiment analysis, form questions, release date ranking
+REACT_APP_FEATHERLESS_MODEL=Qwen/Qwen3-8B
+
+# Strong model — campaign blueprints, distributor analysis, OTT valuation
+REACT_APP_FEATHERLESS_MODEL_STRONG=Qwen/Qwen2.5-72B-Instruct
 
 # ============================================
 # OPTIONAL CONFIGURATIONS
@@ -220,17 +227,11 @@ PYTHON_CMD=python
 # Node.js server port (default: 3001)
 PORT=3001
 
-# ============================================
-# ADDITIONAL API KEYS (Optional - for future features)
-# ============================================
 # Sports API for event tracking (optional)
-REACT_APP_SPORTS_API_KEY=your_sports_api_key
+REACT_APP_SPORTS_API_KEY=
 
 # Google Calendar API for holiday tracking (optional)
-REACT_APP_GOOGLE_CALENDAR_API_KEY=your_calendar_api_key
-
-# Groq API for alternative LLM (optional)
-REACT_APP_GROQ_API_KEYS=gsk_xxx,gsk_yyy,gsk_zzz
+REACT_APP_GOOGLE_CALENDAR_API_KEY=
 ```
 
 #### **How to Get Your API Keys:**
@@ -250,64 +251,49 @@ REACT_APP_GROQ_API_KEYS=gsk_xxx,gsk_yyy,gsk_zzz
 <summary><b>🔹 YouTube Data API Key</b></summary>
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select existing
-3. Enable **YouTube Data API v3**:
-   - Navigate to **APIs & Services** → **Library**
-   - Search for "YouTube Data API v3"
-   - Click **Enable**
-4. Create credentials:
-   - Go to **APIs & Services** → **Credentials**
-   - Click **Create Credentials** → **API Key**
-   - Copy the generated key → `REACT_APP_YOUTUBE_API_KEY`
-5. (Optional) Restrict the key to YouTube Data API v3 for security
+2. Enable **YouTube Data API v3**
+3. Go to **APIs & Services** → **Credentials** → **Create API Key**
+4. Copy → `REACT_APP_YOUTUBE_API_KEY`
 </details>
 
 <details>
-<summary><b>🔹 Google Gemini AI Keys</b></summary>
+<summary><b>🔹 Featherless AI Key</b></summary>
 
-1. Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Sign in with your Google account
+1. Visit [featherless.ai](https://featherless.ai)
+2. Sign up and go to **API Keys**
 3. Click **Create API Key**
-4. Copy the key
-5. **For best performance**, create 4 separate keys for load balancing:
-   - The app automatically rotates between keys to avoid rate limits
-   - Format: comma-separated without spaces
-   - Example: `key1,key2,key3,key4`
+4. Copy → `REACT_APP_FEATHERLESS_API_KEY` and `FEATHERLESS_API_KEY`
+
+Featherless uses an **OpenAI-compatible endpoint** — no SDK needed, just a Bearer token.
+The app uses two model tiers:
+- **Qwen/Qwen3-8B** — fast, handles sentiment, questions, date ranking
+- **Qwen/Qwen2.5-72B-Instruct** — powerful, handles campaign blueprints and distributor AI
 </details>
 
 <details>
-<summary><b>🔹 Google OAuth Setup</b></summary>
+<summary><b>🔹 Google OAuth Setup (optional)</b></summary>
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Navigate to **APIs & Services** → **OAuth consent screen**
-3. Configure consent screen (External/Internal)
-4. Go to **Credentials** → **Create Credentials** → **OAuth 2.0 Client ID**
-5. Choose **Web application**
-6. Add authorized redirect URIs:
-   - Development: `http://localhost:3000`
-   - Production: `https://yourdomain.com`
-7. Copy **Client ID** and **Client Secret**
-8. In Supabase Dashboard:
-   - Go to **Authentication** → **Providers**
-   - Enable **Google**
-   - Paste Client ID and Client Secret
-   - Add redirect URL: `https://your-project.supabase.co/auth/v1/callback`
+2. **APIs & Services** → **Credentials** → **OAuth 2.0 Client ID**
+3. Add authorized redirect URI:
+   ```
+   https://your-project-ref.supabase.co/auth/v1/callback
+   ```
+4. In Supabase → **Authentication** → **Providers** → **Google** → paste Client ID + Secret
 </details>
 
 #### **⚠️ Important Security Notes:**
 
-- **Never commit `.env` file to GitHub** - already included in `.gitignore`
-- Keep your API keys private and secure
-- Rotate keys periodically for security
-- Use environment-specific `.env` files for development/production
-- For production deployment, set environment variables in your hosting platform (Vercel, Netlify, etc.)
+- **Never commit `.env` to GitHub** — already in `.gitignore`
+- Keep your API keys private
+- For production, set environment variables in your hosting platform
 
 #### **💡 Rate Limits & Performance:**
 
-| Service | Free Tier Limit | Pro Tip |
-|---------|----------------|---------|
-| YouTube Data API | 10,000 units/day | One search = ~100 units, one video = 1 unit |
-| Gemini AI | 60 requests/minute | Use 4 keys for 240 req/min effective limit |
+| Service | Free Tier Limit | Notes |
+|---------|----------------|-------|
+| YouTube Data API | 10,000 units/day | One search ≈ 100 units |
+| Featherless AI | Pay-per-token | No key rotation needed — single key works |
 | Supabase | 500MB database, 2GB bandwidth | Upgrade for larger projects |
 
 ### **Step 4: ML Model Setup**
@@ -541,10 +527,11 @@ If you're reviewing old commits and see API keys, please note they are **inactiv
 
 ---
 
-## �🙏 Acknowledgments
+## 🙏 Acknowledgments
 
 - **Supabase** for the amazing backend-as-a-service platform
-- **Google Gemini** for powerful LLM capabilities
+- **Featherless AI** for the OpenAI-compatible LLM endpoint powering all AI features
+- **Qwen / Alibaba Cloud** for the open-weight models (Qwen3-8B, Qwen2.5-72B-Instruct)
 - **PyTorch** community for pre-trained models
 - **React** team for the incredible UI framework
 
