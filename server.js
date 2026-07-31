@@ -9,8 +9,26 @@ const crypto = require('crypto');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Middleware
-app.use(cors());
+// CORS — allow localhost in dev and any Vercel deployment in prod
+const allowedOrigins = [
+  'http://localhost:3000',
+  process.env.FRONTEND_URL, // set this on Railway to your Vercel URL
+].filter(Boolean);
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (curl, mobile apps, same-origin)
+    if (!origin) return callback(null, true);
+    if (
+      allowedOrigins.includes(origin) ||
+      origin.endsWith('.vercel.app')
+    ) {
+      return callback(null, true);
+    }
+    callback(new Error('Not allowed by CORS'));
+  },
+  credentials: true,
+}));
 app.use(express.json());
 
 // Python command - use environment variable or default to 'python'
@@ -265,6 +283,18 @@ app.get('/api/health', (req, res) => {
  */
 const ottDealRoutes = require('./routes/ottDeal.routes');
 app.use('/api/ott-assistant', ottDealRoutes);
+
+/**
+ * Serve React build in production
+ */
+if (process.env.NODE_ENV === 'production') {
+  const buildPath = path.join(__dirname, 'build');
+  app.use(express.static(buildPath));
+  // Catch-all: send index.html for any non-API route (React Router)
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(buildPath, 'index.html'));
+  });
+}
 
 /**
  * Executes the Python poster analysis model
